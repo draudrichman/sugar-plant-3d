@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dosage Calc Potion Shop</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Fredoka:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <div id="canvas"></div>
+
+      <!-- the counter: the order scroll and the stock bottle, their numbers are tappable chips -->
+      <div id="counter" hidden>
+        <div class="rx" id="rx">
+          <div class="rx-head">Healer's order</div>
+          <div class="rx-drug" id="rxDrug"></div>
+          <button class="chip" id="chipWant" data-kind="want"></button>
+          <div class="rx-route">by mouth (PO)</div>
+        </div>
+        <div class="bottle" id="bottle">
+          <img src="art/bottle.png" alt="" />
+          <div class="label" id="label">
+          <div class="label-drug" id="labelDrug"></div>
+          <div class="label-row">
+            <button class="chip" id="chipHave" data-kind="have"></button>
+            <span>per</span>
+            <button class="chip" id="chipVol" data-kind="vol"></button>
+          </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bubble" hidden></div>
+      <div id="patience" hidden><span class="glass"></span><span class="bar"><i></i></span></div>
+
+      <!-- the brew bench -->
+      <section id="bench" hidden>
+        <h2>Brew the dose</h2>
+        <div class="formula">
+          <div class="frac">
+            <button class="slot" data-slot="want"><em>Want</em><b></b></button>
+            <span class="line"></span>
+            <button class="slot" data-slot="have"><em>Have</em><b></b></button>
+          </div>
+          <span class="op">×</span>
+          <button class="slot" data-slot="vol"><em>Volume</em><b></b></button>
+          <span class="op">=</span>
+          <div class="answer" id="answer"><b></b><i>mL</i></div>
+        </div>
+        <p class="hint" id="hint"></p>
+        <div class="keypad" id="keypad">
+          <button>7</button><button>8</button><button>9</button>
+          <button>4</button><button>5</button><button>6</button>
+          <button>1</button><button>2</button><button>3</button>
+          <button>.</button><button>0</button><button data-k="del" aria-label="Delete">⌫</button>
+        </div>
+        <button class="pour" id="pour" disabled>Pour the dose</button>
+      </section>
+
+      <header id="hud" hidden>
+        <div class="hud-set"><b id="hudSet"></b><span id="hudOrder"></span></div>
+        <div class="hud-coins"><span class="coin"></span><b id="hudCoins">0</b></div>
+        <button class="hud-btn" id="mute" aria-label="Sound">♪</button>
+      </header>
+
+      <div id="toast" hidden></div>
+
+      <!-- worked answer, after a miss -->
+      <div id="worked" hidden>
+        <h3>Let's work it out</h3>
+        <ol id="workedSteps"></ol>
+        <button class="pour" id="workedOk">Got it</button>
+      </div>
+
+      <!-- title -->
+      <div id="title" class="screen">
+        <div class="title-card">
+          <p class="eyebrow">NurseTown · Dosage Calc</p>
+          <h1>The Potion Counter</h1>
+          <p class="lede">Townsfolk bring their healer's orders. Work out the dose, measure it, and brew it before they lose patience.</p>
+          <div class="modes">
+            <button class="pour" data-mode="calm">Open the shop</button>
+            <button class="pour ghost" data-mode="rush">Rush hour (timed)</button>
+          </div>
+          <ol class="stations" id="stations"></ol>
+        </div>
+      </div>
+
+      <!-- end of a shift -->
+      <div id="done" class="screen" hidden>
+        <div class="title-card">
+          <p class="eyebrow" id="doneSet"></p>
+          <h1>Shop closed!</h1>
+          <div class="stars" id="doneStars"></div>
+          <p class="lede" id="doneLine"></p>
+          <div class="modes">
+            <button class="pour" id="again">Play again</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- the page transition: a gold-rimmed iris closes, her logo stamps in, the iris opens -->
+      <div id="wipe" class="on intro" aria-hidden="true">
+        <div class="wipe-ring"></div>
+        <div class="wipe-disc"></div>
+        <div class="wipe-logo"><img src="art/logo.png" alt="" /><span class="wipe-shine"></span></div>
+        <div class="wipe-sparks"></div>
+      </div>
+    </div>
+    <div id="rotate">Turn your phone sideways to open the shop</div>
+
+    <script src="vendor/phaser.min.js"></script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "bg-shop": {
+    "w": 1536
+  },
+  "customer-frog": {
+    "fw": 347,
+    "fh": 339,
+    "cols": 4,
+    "rows": 3
+  },
+  "customer-goblin": {
+    "fw": 316,
+    "fh": 339,
+    "cols": 4,
+    "rows": 3
+  },
+  "customer-dragon": {
+    "fw": 315,
+    "fh": 323,
+    "cols": 4,
+    "rows": 3
+  },
+  "cauldron": {
+    "fw": 283,
+    "fh": 300,
+    "cols": 4,
+    "rows": 1
+  },
+  "cup": {
+    "w": 360,
+    "h": 320
+  },
+  "bottle": {
+    "w": 279,
+    "h": 420
+  },
+  "scroll": {
+    "w": 528,
+    "h": 440
+  },
+  "coin": {
+    "w": 127,
+    "h": 128
+  },
+  "flask": {
+    "w": 252,
+    "h": 360
+  },
+  "hourglass": {
+    "w": 89,
+    "h": 128
+  }
+}

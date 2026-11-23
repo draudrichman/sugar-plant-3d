@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>The Remedy Kitchen (demo)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <div id="canvas"></div>
+
+      <header id="hud" hidden>
+        <div class="dish"><small id="hudDrug"></small><b id="hudDish"></b></div>
+        <div class="sign"><span id="hudStep"></span></div>
+        <ol class="dots" id="dots"></ol>
+      </header>
+
+      <aside id="notepad" hidden>
+        <div class="rings"></div>
+        <h3>Recipe card</h3>
+        <p class="np-drug" id="npDrug"></p>
+        <h4>In the roast <span>(side effects)</span></h4>
+        <ul id="npSides"></ul>
+        <h4 class="never">Never serve if… <span>(contraindications)</span></h4>
+        <ul id="npNever"></ul>
+      </aside>
+
+      <div id="peekShade" hidden></div>
+      <button id="rc" type="button" title="Read the recipe card" hidden><i></i><span>Recipe card</span><b id="rcCount">0/9</b></button>
+      <button id="mute" type="button" title="Sound on/off" aria-label="Sound on/off">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="spk" d="M3 9.5h3.5L11.5 5v14l-5-4.5H3z"/>
+          <g class="on"><path d="M14.5 9a4 4 0 0 1 0 6"/><path d="M17 6.5a7.5 7.5 0 0 1 0 11"/></g>
+          <g class="off"><path d="M15 9.5l5 5M20 9.5l-5 5"/></g>
+        </svg>
+      </button>
+
+      <div id="wipe" hidden><div class="band"><small id="wipeNum"></small><b id="wipeTitle"></b></div></div>
+
+      <div id="intro" hidden>
+        <div class="panel">
+          <small>Get ready to chop</small>
+          <div class="chips" id="introChips"></div>
+          <p>Each ingredient is a <b>side effect</b>. Remember what it means!</p>
+          <button class="big" id="introGo" type="button">Let's chop!</button>
+        </div>
+      </div>
+
+      <div id="grade" hidden>
+        <div class="stamp" id="gradeStamp"></div>
+        <div class="gstars" id="gradeStars"></div>
+        <p id="gradeStats"></p>
+      </div>
+
+      <p id="tip" hidden></p>
+      <div id="meter" hidden><i></i><span></span></div>
+      <button id="action" type="button" hidden></button>
+
+      <div id="card" hidden>
+        <span class="tag"></span>
+        <b class="name"></b>
+        <span class="eq">=</span>
+        <b class="means"></b>
+        <small class="note"></small>
+      </div>
+
+      <section id="title" class="screen">
+        <div class="logo"><small>NurseTown presents</small>The Remedy Kitchen</div>
+        <div class="plate-card">
+          <small>Today's recipe</small>
+          <b id="titleDish"></b>
+          <span id="titleDrug"></span>
+          <p id="titleBlurb"></p>
+        </div>
+        <p class="how">Every ingredient is a <b>side effect</b>. Cook them all in, and keep the <b>contraindications</b> off the table!</p>
+        <button class="big" id="start" type="button">Start cooking</button>
+      </section>
+
+      <section id="done" class="screen" hidden>
+        <div class="banner">Recipe complete!</div>
+        <div class="doneTop">
+          <img id="doneImg" alt="">
+          <div class="doneScore">
+            <div class="stars" id="stars"></div>
+            <small id="doneTotal"></small>
+          </div>
+          <ul id="doneSteps"></ul>
+        </div>
+        <div class="summary">
+          <h3 id="doneDish"></h3>
+          <div class="cols">
+            <div><h4>Side effects to watch for</h4><ul id="doneSides"></ul></div>
+            <div class="never"><h4>Contraindications</h4><ul id="doneNever"></ul></div>
+          </div>
+        </div>
+        <button class="big" id="again" type="button">Cook it again</button>
+      </section>
+    </div>
+    <script src="vendor/phaser.min.js"></script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

@@ -66,6 +66,7 @@ h1 { font-family: "Macondo Swash Caps", Georgia, serif; font-weight: 400; font-s
 }
 .toast[data-on='true'] { opacity: 1; transform: translate(-50%, 0); }
 .toast[data-tone='good'] { border-color: rgb(79 227 208 / 75%); }
+.toast[data-tone='bad'] { border-color: rgb(255 90 90 / 80%); }
 
 /* ---------- the panel ---------- */
 .panel { background: linear-gradient(180deg, #2a1d16, #1a120d); border-left: 1px solid rgb(217 164 65 / 35%); padding: 18px 16px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
@@ -107,6 +108,9 @@ h1 { font-family: "Macondo Swash Caps", Georgia, serif; font-weight: 400; font-s
 .item:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 6px 14px rgb(0 0 0 / 40%); }
 .item:disabled { cursor: default; opacity: .5; }
 .item[data-done='true'] { opacity: .35; border-color: rgb(79 227 208 / 70%); }
+.item[data-wrong='true'] { opacity: .35; border-color: rgb(255 90 90 / 75%); background: linear-gradient(#4a2020, #2a1111); }
+.item.nope { animation: nope .4s; }
+@keyframes nope { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 
 .dev { background: rgb(0 0 0 / 22%); border: 1px solid rgb(217 164 65 / 30%); border-radius: 16px; padding: 14px; }
 .dev .k { color: #c9a45c; }
@@ -189,6 +193,7 @@ h1 { font-family: "Macondo Swash Caps", Georgia, serif; font-weight: 400; font-s
         <li><b>Each cure turns her back a stage</b>, so the player sees every right answer work.</li>
         <li><b>She is alive while you play:</b> breathing, blinking, lightning that flickers, and a seizure jolt now and then.</li>
         <li><b>Her own cured pose</b> at the end, relieved, in place of the plain nurse.</li>
+        <li><b>She has a voice:</b> she gasps and screams as the curse takes her, groans and growls while cursed, sighs with relief at each right cure, snaps at a wrong one, and thanks you when she is free. Recorded once, in a woman's and a man's voice, for every patient.</li>
       </ul>
       <p>Switch to <b>Today's game</b> above to see the same patient as it plays now.</p>
     </div>
@@ -219,6 +224,9 @@ const CURES = [
   ['emergency-syringe', 'Rescue med', 'Administer the prescribed rescue medication'],
   ['nothing-in-mouth-sign', 'Nothing in mouth', 'Never restrain a patient during a seizure or put anything in the mouth'],
 ]
+// Two wrong items on the shelf, as in the game, so the wrong-answer reaction can be heard.
+const DECOYS = [['glass-of-water', 'Glass of water'], ['bowl-and-spoon', 'Bowl & spoon']]
+const TRAY = [...CURES.slice(0, 3).map((c, i) => ({ c, i })), { d: DECOYS[0] }, ...CURES.slice(3, 6).map((c, i) => ({ c, i: i + 3 })), { d: DECOYS[1] }, { c: CURES[6], i: 6 }]
 // After n cures, which stage she shows. Every cure moves her, the last one frees her.
 const CURE_FRAME = ['f6', 'f6', 'f5', 'f4', 'f4', 'f3', 'f2', 'h-cured']
 
@@ -257,6 +265,42 @@ function chime(notes = [523, 659, 784, 1047], gap = 0.09, vol = 0.12) {
 const clips = { spell: new Audio(ART + 'spell.mp3'), cast: new Audio(ART + 'cast.mp3') }
 function playClip(k, vol = 1) { const c = clips[k]; c.currentTime = 0; c.volume = vol; c.play().catch(() => {}) }
 
+// ElevenLabs reactions and effects (seizures/sfx). One set fits every patient: a woman's and
+// a man's take of each line, and effects that suit any curse. This nurse uses the woman's.
+const VOICE = 'f'
+const SFX = ['fx-curse', 'fx-transform', 'fx-growl1', 'fx-growl2', 'fx-zap', 'fx-crackle', 'fx-cure-hit', 'fx-wrong', 'fx-break',
+  ...['curse', 'scream', 'groan', 'growl', 'relief1', 'relief2', 'relief3', 'wrong1', 'wrong2', 'cured'].map((n) => `${VOICE}-${n}`)]
+const buf = {}
+// Fetched and decoded up front; anything that fails is fetched again (up to 3 tries).
+function loadSfx(n, tries = 3) {
+  if (!n) return SFX.forEach((k) => loadSfx(k))
+  fetch(`${ART}sfx/${n}.mp3`).then((r) => r.arrayBuffer()).then((b) => audio().decodeAudioData(b)).then((d) => (buf[n] = d))
+    .catch((e) => (tries > 1 ? setTimeout(() => loadSfx(n, tries - 1), 600) : console.warn('sound', n, e)))
+}
+function sfx(n, vol = 1, loop = false) {
+  const a = audio(), b = buf[n]; if (!b) return null
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = loop; g.gain.value = vol
+  s.connect(g).connect(a.destination); s.start(); return { s, g }
+}
+// Her voice: one line at a time, a new line cuts the last.
+let voiceNow = null, voiceEnds = 0
+function say(line, vol = 1) {
+  const n = `${VOICE}-${line}`; if (!buf[n]) return
+  if (voiceNow) try { voiceNow.s.stop() } catch {}
+  voiceNow = sfx(n, vol); voiceEnds = performance.now() + buf[n].duration * 1000
+}
+const talking = () => performance.now() < voiceEnds
+function hush() { if (voiceNow) try { voiceNow.s.stop() } catch {} voiceNow = null; voiceEnds = 0 }
+// The electric hum under the monster, fading as she heals.
+let humNode = null
+function hum(vol) {
+  if (vol > 0 && !humNode) humNode = sfx('fx-crackle', 0, true)
+  if (!humNode) return
+  const a = audio(); humNode.g.gain.cancelScheduledValues(a.currentTime); humNode.g.gain.setTargetAtTime(vol, a.currentTime, 0.25)
+  if (vol <= 0) { const h = humNode; humNode = null; setTimeout(() => { try { h.s.stop() } catch {} }, 1200) }
+}
+loadSfx()
+
 /* ---------- frames ---------- */
 // Swap instantly (flicker, blink, jolt) or cross-dissolve between two stacked layers.
 function show(f, ms = 0) {
@@ -290,7 +334,7 @@ function resize() { DPR = Math.min(2, devicePixelRatio || 1); const r = stage.ge
 addEventListener('resize', resize); resize()
 // Where her hands and head are, in the frame's own 760 x 1000 space.
 const SPOTS = {
-  f2: [[205, 545], [555, 545]], f3: [[215, 535], [545, 535], [380, 150]],
+  f1: [[225, 560], [535, 560]], f2: [[205, 545], [555, 545]], f3: [[215, 535], [545, 535], [380, 150]],
   f4: [[195, 400], [565, 400], [380, 130]], f5: [[185, 420], [580, 420], [380, 110]],
   f6: [[175, 430], [590, 420], [380, 110]], 'm-flick': [[175, 430], [590, 420], [380, 110]], 'm-jolt': [[175, 430], [590, 420], [380, 110]],
 }
@@ -368,8 +412,14 @@ function loop(now) {
 }
 requestAnimationFrame(loop)
 
+// Her pained sounds take turns, never two at once and not on every jolt.
+const PAIN = ['scream', 'groan', 'growl']
+let pain = 0, lastPain = 0
 function jolt() {
   show('m-jolt'); shake(9); flash('curse', 0.35, 260); zap(0.8, 0.25); crackle('m-jolt', 1.6); burst([380, 110], 10)
+  sfx('fx-zap', 0.7)
+  if (!talking() && performance.now() - lastPain > 7000) { say(PAIN[pain++ % PAIN.length], 0.85); lastPain = performance.now() }
+  else if (Math.random() < 0.5) sfx(Math.random() < 0.5 ? 'fx-growl1' : 'fx-growl2', 0.55)
   after(110, () => crackle('m-jolt', 1.4))
   after(240, () => { if (frame === 'm-jolt') show('f6', 120) })
 }
@@ -385,28 +435,51 @@ async function castCurse() {
     await wait(640); $('om').style.opacity = 1; $('oh').style.opacity = 0
     state = 'monster'; busy = false; stage.dataset.state = state; setCast(); return
   }
-  playClip('cast', 0.7); after(150, () => playClip('spell'))
-  const steps = [['f2', 520], ['f3', 520], ['f4', 460], ['f5', 420], ['f6', 600]]
+  // The spell is spoken over her while sparks gather at her hands; she gasps, asks what is
+  // happening, and her scream ("No, no, NO!") lands on the last stages of the change.
+  playClip('cast', 0.7); after(150, () => playClip('spell')); sfx('fx-curse', 0.8)
   flash('curse', 0.4, 420); zap(0.6)
+  for (let i = 0; i < 7; i++) after(300 + i * 280, () => { crackle('f1', 0.5 + i * 0.12); if (i % 2) zap(0.25, 0.08) })
+  after(1600, () => say('curse'))
+  after(1500, () => shake(3))
+  await wait(2400)
+  const steps = [['f2', 1000], ['f3', 900], ['f4', 850], ['f5', 750], ['f6', 900]]
   for (const [f, ms] of steps) {
-    show(f, 170); flash('curse', f === 'f6' ? 0.85 : 0.28, f === 'f6' ? 650 : 220); shake(f === 'f6' ? 16 : 7)
+    show(f, 220); flash('curse', f === 'f6' ? 0.85 : 0.28, f === 'f6' ? 650 : 220); shake(f === 'f6' ? 16 : 7)
     zap(f === 'f6' ? 1.2 : 0.7, f === 'f6' ? 0.4 : 0.2); burst(SPOTS[f][0], 12); burst(SPOTS[f][1], 12)
     crackle(f, 1.4); after(140, () => crackle(f, 1.2)); after(300, () => crackle(f, 1))
+    if (f === 'f3') sfx('fx-transform', 0.8)
+    if (f === 'f6') { sfx('fx-zap', 0.9); after(250, () => sfx('fx-growl1', 0.7)) }
     await wait(ms)
   }
-  state = 'monster'; stage.dataset.state = state; busy = false; nextJolt = 2600; setCast()
+  state = 'monster'; stage.dataset.state = state; busy = false; nextJolt = 4200; lastPain = performance.now(); setCast()
+  hum(0.32)
   toast('Give her the right care to break the curse.', 'good')
 }
 
 /* ---------- the cure ---------- */
 function buildTray() {
   const tray = $('tray'); tray.innerHTML = ''
-  CURES.forEach(([id, name], i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'item'; b.dataset.i = i
+  TRAY.forEach(({ c, i, d }) => {
+    const [id, name] = c || d
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'item'
     b.innerHTML = `<img src="${ART}item-${id}.webp" alt=""><span>${name}</span>`
-    b.addEventListener('click', () => giveCure(i, b)); tray.appendChild(b)
+    b.addEventListener('click', () => (c ? giveCure(i, b) : giveWrong(name, b))); tray.appendChild(b)
   })
 }
+let wrongs = 0
+function giveWrong(name, btn) {
+  if (busy || (state !== 'monster' && state !== 'curing') || btn.dataset.wrong === 'true') return
+  audio(); btn.dataset.wrong = 'true'; btn.classList.remove('nope'); void btn.offsetWidth; btn.classList.add('nope'); setTray()
+  toast(`${name} does not help here.`, 'bad', 2600)
+  flash('curse', 0.45, 360); shake(8); sfx('fx-wrong', 0.9)
+  if (mode === 'old') { sfx('fx-growl2', 0.6); return }
+  sfx('fx-growl2', 0.45); say(wrongs++ % 2 ? 'wrong2' : 'wrong1', 0.9); lastPain = performance.now()
+  if (state === 'monster' || frame === 'f6') { show('m-jolt'); crackle('m-jolt', 1.4); after(240, () => { if (frame === 'm-jolt') show('f6', 120) }) }
+  else crackle(frame, 1.3)
+}
+// What she says as each right cure lands (some cures just land, so it never gets chatty).
+const RELIEF = [null, 'relief1', 'groan', 'relief2', null, 'relief3', null]
 async function giveCure(i, btn) {
   if (busy || (state !== 'monster' && state !== 'curing') || btn.dataset.done === 'true') return
   busy = true; btn.dataset.done = 'true'; setTray(); audio()
@@ -419,8 +492,14 @@ async function giveCure(i, btn) {
   fly.remove()
   given++; $('bar').style.width = (given / CURES.length) * 100 + '%'
   toast(CURES[i][2], 'good', 3800)
-  chime([659, 880], 0.07, 0.09); flash('cyan', 0.55, 420); burst([380, 460], 18, '79,227,208', 4)
+  flash('cyan', 0.55, 420); burst([380, 460], 18, '79,227,208', 4)
   const last = given === CURES.length
+  if (mode === 'old') chime([659, 880], 0.07, 0.09)
+  else {
+    sfx('fx-cure-hit', 0.85)
+    if (!last && RELIEF[given]) { const line = RELIEF[given]; after(380, () => { say(line, 0.9); lastPain = performance.now() }) }
+    hum(last ? 0 : 0.32 * (1 - given / CURES.length))
+  }
   if (mode === 'old') {
     const p = given / CURES.length, mo = last ? 0 : 1 - p * 0.85
     $('om').style.transition = $('oh').style.transition = `opacity ${last ? 1400 : 520}ms ease`
@@ -433,10 +512,10 @@ async function giveCure(i, btn) {
   const next = CURE_FRAME[given]
   if (last) {
     // the curse breaks: a last convulsion, a white-gold flash, and she is herself
-    show('m-jolt'); shake(10); zap(0.9, 0.3); crackle('f6', 1.6)
-    await wait(260); show('f3', 200); await wait(240); show('f1', 260)
-    flash('gold', 1, 900); chime(); shake(6)
-    await wait(300); show('h-cured', 500); cured(); return
+    hush(); show('m-jolt'); shake(10); zap(0.9, 0.3); crackle('f6', 1.6); sfx('fx-zap', 0.8)
+    await wait(260); show('f3', 200); sfx('fx-break', 0.9); await wait(240); show('f1', 260)
+    flash('gold', 1, 900); chime([784, 988, 1175, 1568], 0.09, 0.06); shake(6)
+    await wait(300); show('h-cured', 500); cured(); after(900, () => say('cured')); return
   }
   if (next === frame) { // a cure that doesn't move her a stage still lands: she recoils
     show(frame.startsWith('f6') ? 'm-jolt' : frame); shake(6); zap(0.5)
@@ -461,10 +540,12 @@ function setCast() {
   setTray()
 }
 function setTray() {
-  document.querySelectorAll('.item').forEach((b) => { b.disabled = busy || !(state === 'monster' || state === 'curing') || b.dataset.done === 'true' })
+  document.querySelectorAll('.item').forEach((b) => { b.disabled = busy || !(state === 'monster' || state === 'curing') || b.dataset.done === 'true' || b.dataset.wrong === 'true' })
 }
 function reset() {
-  clearTimers(); busy = false; hold = null; given = 0; state = 'human'; stage.dataset.state = state
+  clearTimers(); busy = false; hold = null; given = 0; wrongs = 0; pain = 0; state = 'human'; stage.dataset.state = state
+  hush(); hum(0); clips.spell.pause(); clips.cast.pause()
+  document.querySelectorAll('.item').forEach((b) => { b.dataset.wrong = 'false'; b.classList.remove('nope') })
   $('bar').style.width = '0%'; $('halo').dataset.on = 'false'; $('restored').dataset.on = 'false'
   document.querySelectorAll('.item').forEach((b) => (b.dataset.done = 'false'))
   $('om').style.transition = $('oh').style.transition = 'none'; $('om').style.opacity = 0; $('oh').style.opacity = 1

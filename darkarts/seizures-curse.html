@@ -193,7 +193,7 @@ h1 { font-family: "Macondo Swash Caps", Georgia, serif; font-weight: 400; font-s
         <li><b>Each cure turns her back a stage</b>, so the player sees every right answer work.</li>
         <li><b>She is alive while you play:</b> breathing, blinking, lightning that flickers, and a seizure jolt now and then.</li>
         <li><b>Her own cured pose</b> at the end, relieved, in place of the plain nurse.</li>
-        <li><b>She has a voice:</b> she gasps and screams as the curse takes her, groans and growls while cursed, sighs with relief at each right cure, snaps at a wrong one, and thanks you when she is free. Recorded once, in a woman's and a man's voice, for every patient.</li>
+        <li><b>She has a voice:</b> she gasps as the curse takes her, winces now and then while cursed, sighs with relief at each right cure, snaps at a wrong one, and thanks you when she is free. Recorded once, in a woman's and a man's voice, for every patient.</li>
       </ul>
       <p>Switch to <b>Today's game</b> above to see the same patient as it plays now.</p>
     </div>
@@ -418,8 +418,8 @@ let pain = 0, lastPain = 0
 function jolt() {
   show('m-jolt'); shake(9); flash('curse', 0.35, 260); zap(0.8, 0.25); crackle('m-jolt', 1.6); burst([380, 110], 10)
   sfx('fx-zap', 0.7)
-  if (!talking() && performance.now() - lastPain > 7000) { say(PAIN[pain++ % PAIN.length], 0.85); lastPain = performance.now() }
-  else if (Math.random() < 0.5) sfx(Math.random() < 0.5 ? 'fx-growl1' : 'fx-growl2', 0.55)
+  if (!talking() && performance.now() - lastPain > 16000) { say(PAIN[pain++ % PAIN.length], 0.6); lastPain = performance.now() }
+  else if (Math.random() < 0.25) sfx(Math.random() < 0.5 ? 'fx-growl1' : 'fx-growl2', 0.35)
   after(110, () => crackle('m-jolt', 1.4))
   after(240, () => { if (frame === 'm-jolt') show('f6', 120) })
 }
@@ -440,7 +440,7 @@ async function castCurse() {
   playClip('cast', 0.7); after(150, () => playClip('spell')); sfx('fx-curse', 0.8)
   flash('curse', 0.4, 420); zap(0.6)
   for (let i = 0; i < 7; i++) after(300 + i * 280, () => { crackle('f1', 0.5 + i * 0.12); if (i % 2) zap(0.25, 0.08) })
-  after(1600, () => say('curse'))
+  after(1600, () => say('curse', 0.85))
   after(1500, () => shake(3))
   await wait(2400)
   const steps = [['f2', 1000], ['f3', 900], ['f4', 850], ['f5', 750], ['f6', 900]]
@@ -474,12 +474,12 @@ function giveWrong(name, btn) {
   toast(`${name} does not help here.`, 'bad', 2600)
   flash('curse', 0.45, 360); shake(8); sfx('fx-wrong', 0.9)
   if (mode === 'old') { sfx('fx-growl2', 0.6); return }
-  sfx('fx-growl2', 0.45); say(wrongs++ % 2 ? 'wrong2' : 'wrong1', 0.9); lastPain = performance.now()
+  sfx('fx-growl2', 0.3); say(wrongs++ % 2 ? 'wrong2' : 'wrong1', 0.75); lastPain = performance.now()
   if (state === 'monster' || frame === 'f6') { show('m-jolt'); crackle('m-jolt', 1.4); after(240, () => { if (frame === 'm-jolt') show('f6', 120) }) }
   else crackle(frame, 1.3)
 }
 // What she says as each right cure lands (some cures just land, so it never gets chatty).
-const RELIEF = [null, 'relief1', 'groan', 'relief2', null, 'relief3', null]
+const RELIEF = [null, 'relief1', null, 'relief2', null, 'relief3', null]
 async function giveCure(i, btn) {
   if (busy || (state !== 'monster' && state !== 'curing') || btn.dataset.done === 'true') return
   busy = true; btn.dataset.done = 'true'; setTray(); audio()
